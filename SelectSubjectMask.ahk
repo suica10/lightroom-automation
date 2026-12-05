@@ -1,8 +1,8 @@
 #Requires AutoHotkey v2.0
-#SingleInstance Force
+#SingleInstance Off
 
 ; ============================================================
-; Lightroom Classic helper macros (driven from Loupedeck buttons)
+; Lightroom Classic helper macros
 ;  Ctrl+Alt+F12 : select existing subject mask
 ;  Ctrl+Alt+F10 : copy ONLY Basic panel settings
 ;                 (paste is native Ctrl+Shift+V)
@@ -13,15 +13,37 @@
 ; so panel layout shifts do not break them). Only the copy
 ; macro still uses coords, in coords.ini next to this script.
 ; A small always-on-top button panel mirrors the hotkeys.
+;
+; Loupedeck buttons: use the "launch application" action with
+; the run_*.vbs files next to this script. They start this
+; script one-shot with an argument (select/create/copy) and
+; exit without touching the resident instance. Keyboard
+; shortcuts from Loupedeck buttons do NOT work: verified
+; 2026-12-05, Loupedeck button presses produce no OS key
+; events at all (actions run through the Lightroom plugin
+; path with its default command set instead).
 ; ============================================================
 
 IniPath := A_ScriptDir "\coords.ini"
 TplDir := A_ScriptDir
 
-if (A_Args.Length >= 1 && A_Args[1] = "go") {
-    DoSelect()
+; ---------- one-shot mode (Loupedeck direct launch) ----------
+if (A_Args.Length >= 1) {
+    switch A_Args[1] {
+        case "select", "go": RunInLr(DoSelect)
+        case "create": RunInLr(CreateSubject)
+        case "copy": RunInLr(CopyBasics)
+        case "calibcopy": RunInLr(CalibrateCopy)
+        case "ping": FileAppend("ping " A_Now "`n", A_ScriptDir "\oneshot-test.log")
+    }
     ExitApp
 }
+
+; ---------- resident mode ----------
+; #SingleInstance is Off (so one-shots can run), so guard
+; against a second resident by checking for the panel window.
+if WinExist("LrC ahk_class AutoHotkeyGUI")
+    ExitApp
 
 #HotIf WinActive("ahk_exe Lightroom.exe")
 ^!F12:: DoSelect()
